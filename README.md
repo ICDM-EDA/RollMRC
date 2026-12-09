@@ -1,69 +1,103 @@
-# RollMRC Binary Package
+# RollMRC Binary Distribution
 
-This package contains a prebuilt Linux x86_64 RollMRC executable and the
-shared libraries required to run it. You do not need to install OpenCV on the
-target machine; use `run.sh` to load the bundled `.so` files automatically.
+**RollMRC** is a high-performance curvilinear Mask Rule Checking (MRC) engine based on rolling-ball collision detection with spatial R-tree acceleration and OpenMP multithreading.
 
-## Package Layout
+This repository provides a **binary-only distribution** containing:
+1. **Prebuilt CLI Executables** for both **Linux x86_64** and **Windows x64** (ready to run out of the box with no build toolchain required).
+2. **Native KLayout GUI Plugin Installers** for **Windows x64** and **Linux x86_64** (direct in-memory `kdb::Region` bridge to the native C++17 engine—no intermediate `.poly` export required).
+3. **22 Benchmark Mask Layouts** (`data/`) used for curvilinear MRC evaluation.
 
-```text
-.
-├── rollmrc          # RollMRC executable
-├── run.sh           # launcher; sets LD_LIBRARY_PATH to ./lib
-├── lib/             # bundled shared libraries
-├── scripts/example  # example checking script
-├── data/            # the 22 layouts used in the paper
-└── THIRD_PARTY_NOTICES.md
-```
+---
 
-## Quick Start
-
-Run from the package root:
-
-```bash
-chmod +x run.sh rollmrc
-./run.sh scripts/example
-```
-
-The script path may be given with or without `-s`, and an explicit thread count
-can be passed on the command line:
-
-```bash
-./run.sh -s scripts/example
-./run.sh -t 8 scripts/example
-```
-
-The program prints check timing and violation counts to the terminal. Running
-`./run.sh` with no arguments starts the interactive shell.
-
-## Script Commands
-
-Supported input formats: `png`, `poly`.
+## Repository Structure
 
 ```text
-load <layout_path>
-set space <value>
-set width <value>
-set bend <value>
-set min_area <value>
-set sample_step <value>
+RollMRC/
+├── README.md
+├── LICENSE
+├── THIRD_PARTY_NOTICES.md
+├── run.sh                                     # Linux CLI shortcut (-> cli/linux/run.sh)
+├── run.bat                                    # Windows CLI shortcut (-> cli/windows/run.bat)
+├── cli/
+│   ├── linux/
+│   │   ├── rollmrc                            # Prebuilt Linux x86_64 CLI executable
+│   │   ├── run.sh                             # Launcher setting LD_LIBRARY_PATH=./lib
+│   │   └── lib/                               # Bundled OpenCV 4.14 & runtime shared libraries
+│   ├── windows/
+│   │   ├── rollmrc.exe                        # Static single-file Windows x64 CLI executable
+│   │   └── run.bat                            # Windows CLI launcher
+│   └── jobs/
+│       └── example.mrc                        # Example batch checking job (ALU M1, all 4 rules)
+├── klayout/
+│   ├── windows/
+│   │   └── RollMRC-KLayout-Setup-win64.exe    # Windows x64 KLayout Salt plugin installer
+│   └── linux/
+│       └── RollMRC-KLayout-Setup-linux-x86_64.run  # Linux x86_64 KLayout Salt plugin installer
+└── data/                                      # 22 curvilinear vector mask layouts (.poly)
+    ├── CurvILT_mask1..10.poly
+    ├── post_opc_arbiter_M1..4.poly
+    ├── post_opc_alu_M1..4.poly
+    └── post_opc_gcd_M1..4.poly
+```
+
+---
+
+## 1. CLI Quick Start
+
+### Linux (`x86_64`)
+
+No external OpenCV or Boost installation is needed; `run.sh` loads the bundled shared libraries in `cli/linux/lib/` automatically.
+
+```bash
+chmod +x run.sh cli/linux/run.sh cli/linux/rollmrc
+./run.sh cli/jobs/example.mrc
+```
+
+Specify thread count or explicit `-s` flag:
+
+```bash
+./run.sh -s cli/jobs/example.mrc
+./run.sh -t 8 cli/jobs/example.mrc
+```
+
+### Windows (`x64`)
+
+`cli/windows/rollmrc.exe` is a statically linked, single-file executable with zero external DLL dependencies.
+
+```powershell
+.\run.bat cli\jobs\example.mrc
+.\run.bat -t 8 cli\jobs\example.mrc
+```
+
+Running `./run.sh` (Linux) or `.\run.bat` (Windows) without arguments starts the interactive command shell.
+
+### Supported Input Formats
+
+| Platform | Vector `.poly` | Raster `.png` | External Dependencies |
+| --- | :---: | :---: | --- |
+| **Linux x86_64** (`cli/linux/rollmrc`) | Yes | Yes | None (bundled in `cli/linux/lib/`) |
+| **Windows x64** (`cli/windows/rollmrc.exe`) | Yes | — | None (fully static executable) |
+
+### CLI Job Commands
+
+```text
+load <layout_path>               # Add a mask layout to the checking queue
+clear                            # Clear queued layouts
+set space <nm>                   # Minimum spacing threshold (nm)
+set width <nm>                   # Minimum width threshold (nm)
+set bend <nm>                    # Minimum bend radius threshold (nm)
+set min_area <nm^2>              # Minimum polygon area threshold (nm^2)
+set sample_step <nm>             # Uniform boundary densification step (nm, > 0)
+set threads <n>                  # Default OpenMP thread count
+show                             # Print current parameters and loaded layouts
 check [space|width|bend|minarea|all] [threads]
+report [output_dir]              # Export violation reports to directory
+help / exit / quit
 ```
 
-Units:
+> **Geometry Note:** Input contours are checked as supplied without Douglas–Peucker simplification. `sample_step` controls only uniform contour densification prior to rolling-ball collision queries. Legacy job files containing `set simplify ...` or `set simplify_eps ...` remain accepted and ignored.
 
-- `space`, `width`, `bend`: nm
-- `min_area`: square nm
-- `sample_step`: positive sampling step
-- `threads`: optional positive integer
-
-Contours are used as supplied: no Douglas--Peucker simplification is applied at
-any `sample_step`. The step only controls the uniform densification of the input
-contours before the rolling-ball queries. Older scripts that still contain
-`set simplify ...` or `set simplify_eps ...` remain runnable; those settings are
-accepted and ignored.
-
-Example:
+Example job file ([`cli/jobs/example.mrc`](cli/jobs/example.mrc)):
 
 ```text
 set sample_step 16
@@ -75,22 +109,88 @@ set min_area 10000
 check all
 ```
 
-## Example Layouts
+---
 
-`data/` contains the 22 layouts used in the paper. The `post_opc_{alu,gcd,arbiter}_M{1..4}.poly`
-files are the Calibre pxOPC masks for the 45 nm ALU, GCD, and Arbiter circuits;
-`CurvILT_mask{1..10}.poly` are the post-ILT masks from the ICCAD 2013 benchmarks.
-All shipped layouts are vector `.poly` files. Coordinates in the Calibre masks
-are on a 0.1 nm grid, and the CurvILT masks on a 1 nm grid. `scripts/example`
-runs all four rules on one ALU layout.
+## 2. KLayout Plugin Installer
 
-## Notes
+The KLayout plugin integrates RollMRC directly into KLayout as a **Salt package**. Mask polygons are transferred directly from KLayout's in-memory `kdb::Region` to the native C++17 engine (`rollmrc_kdb.dll` / `librollmrc_kdb.so`) without exporting temporary `.poly` files.
 
-- Always run the package through `./run.sh` unless you manually set
-  `LD_LIBRARY_PATH=./lib`.
-- This binary package is intended for Linux x86_64 systems with a compatible
-  glibc version (2.27 or newer: Ubuntu 18.10+, Debian 10+, RHEL/CentOS 8+).
-- The bundled binary is built for the x86-64-v2 baseline, so it runs on any
-  x86-64 CPU made in the last decade rather than only on the build machine.
-- The bundled third-party libraries keep their upstream licenses; see
-  `THIRD_PARTY_NOTICES.md`.
+### Install on Windows (`x64`)
+
+Double-click `klayout\windows\RollMRC-KLayout-Setup-win64.exe`, or run from PowerShell / Command Prompt:
+
+```powershell
+.\klayout\windows\RollMRC-KLayout-Setup-win64.exe --install
+```
+
+Uninstall:
+
+```powershell
+.\klayout\windows\RollMRC-KLayout-Setup-win64.exe --uninstall
+```
+
+### Install on Linux (`x86_64`)
+
+```bash
+chmod +x klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run
+./klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run --install
+```
+
+Uninstall:
+
+```bash
+./klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run --uninstall
+```
+
+### Installer CLI Options (Both Platforms)
+
+| Flag | Description |
+| --- | --- |
+| `--install` | Install or upgrade the plugin into KLayout's Salt directory (default) |
+| `--uninstall` | Remove `rollmrc_plugin` from KLayout's Salt directory |
+| `--salt-dir <path>` | Override target KLayout Salt directory (defaults to `$KLAYOUT_HOME/salt`, `%USERPROFILE%\KLayout\salt` on Windows, or `~/.klayout/salt` on Linux) |
+| `--quiet` / `-q` | Non-interactive mode (no exit pause on Windows) |
+| `--version` / `--help` | Display version or usage information |
+
+> **Tip:** Close running KLayout instances before upgrading or uninstalling so the native engine library is not locked.
+
+### Using RollMRC Inside KLayout
+
+1. Restart KLayout after installation and open any GDSII / OASIS mask layout.
+2. Launch via the toolbar button **`RollMRC`** or menu **`Tools -> RollMRC Mask Rule Checker...`**.
+3. Select the target cell and source layer to inspect layout metadata (DBU, bounding box, raw shapes, merged polygons/holes, boundary vertices, net mask area).
+4. Enable any combination of the four rules (**Minimum Spacing**, **Minimum Width**, **Minimum Bend Radius**, **Minimum Area**), set thresholds, and assign **mutually exclusive display layers** (default `901/0`–`904/0`, or any custom `Layer/Datatype`).
+5. Click **`Check`** to run non-blocking multithreaded checking:
+   - **Spacing / Width / Bend**: rendered as point markers at exact violation locations.
+   - **Minimum Area**: highlights the entire violating polygon (preserving holes).
+   - Click any row in the violation table to zoom directly to the violation site.
+6. Click **`Save`** to export both `<name>.lyrdb` (KLayout Marker Database) and `<name>_report.txt` (simulation configuration, layout summary, violation summary, and violation point coordinates). Clicking **`Close`** with unsaved results prompts before exit.
+
+---
+
+## 3. Benchmark Layouts (`data/`)
+
+`data/` contains the 22 curvilinear vector `.poly` layouts used in RollMRC evaluation:
+
+| Suite | Layouts | Grid Precision | Description |
+| --- | --- | --- | --- |
+| **CurvILT** | `CurvILT_mask1..10.poly` (10) | `1 nm` | Post-ILT curvilinear masks from ICCAD 2013 benchmarks |
+| **Arbiter** | `post_opc_arbiter_M1..4.poly` (4) | `0.1 nm` | Calibre pxOPC 45 nm Arbiter metal layers M1–M4 |
+| **ALU** | `post_opc_alu_M1..4.poly` (4) | `0.1 nm` | Calibre pxOPC 45 nm ALU metal layers M1–M4 |
+| **GCD** | `post_opc_gcd_M1..4.poly` (4) | `0.1 nm` | Calibre pxOPC 45 nm GCD metal layers M1–M4 |
+
+---
+
+## 4. System Requirements
+
+- **CPU Architecture:** x86-64 with `x86-64-v2` baseline (SSE4.2 / POPCNT; supported by virtually all Intel/AMD CPUs from 2010 onward).
+- **Linux:** x86_64 distribution with `glibc 2.27+` (Ubuntu 18.10+, Debian 10+, RHEL/CentOS 8+).
+- **Windows:** Windows 10 / 11 (64-bit).
+- **KLayout (for GUI plugin):** KLayout 0.28–0.30+ with Python/PyQt5 support enabled (standard official installer).
+
+---
+
+## 5. License & Third-Party Notices
+
+- This repository distributes **compiled binaries only**; see [`LICENSE`](LICENSE) for binary usage and evaluation terms.
+- Bundled and statically linked open-source runtime components remain under their respective upstream licenses; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

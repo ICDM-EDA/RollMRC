@@ -1,0 +1,25 @@
+RollMRC Binary Distribution License
+
+Copyright (c) 2026 ICDM-EDA / RollMRC Authors. All rights reserved.
+
+1. Grant of License
+   Permission is granted to download, install, and execute the precompiled
+   RollMRC CLI binaries and KLayout plugin installers in this repository for
+   non-commercial academic research, benchmarking, and evaluation purposes.
+
+2. Restrictions
+   Except as expressly permitted by applicable law, you may not:
+   - decompile, disassemble, or reverse-engineer the proprietary RollMRC
+     binaries (`rollmrc`, `rollmrc.exe`, `rollmrc_kdb.dll`, `librollmrc_kdb.so`,
+     and native installers);
+   - redistribute modified binaries or incorporate RollMRC binaries into
+     commercial products without prior written permission from the authors.
+
+3. Third-Party Components
+   Bundled and statically linked third-party libraries remain governed by their
+   respective upstream open-source licenses. See `THIRD_PARTY_NOTICES.md`.
+
+4. Disclaimer
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.

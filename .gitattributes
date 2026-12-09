@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.mrc text eol=lf
+*.md text eol=lf
+*.poly text eol=lf
+*.bat text eol=crlf
+*.exe binary
+*.run binary
+*.so binary
+*.so.* binary
+cli/linux/rollmrc binary

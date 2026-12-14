@@ -8,4 +8,5 @@
 *.run binary
 *.so binary
 *.so.* binary
+*.gds binary
 cli/linux/rollmrc binary

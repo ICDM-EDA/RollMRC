@@ -5,7 +5,7 @@
 This repository provides a **binary-only distribution** containing:
 1. **Prebuilt CLI Executables** for both **Linux x86_64** and **Windows x64** (ready to run out of the box with no build toolchain required).
 2. **Native KLayout GUI Plugin Installers** for **Windows x64** and **Linux x86_64** (direct in-memory `kdb::Region` bridge to the native C++17 engine—no intermediate `.poly` export required).
-3. **22 Benchmark Mask Layouts** (`data/`) used for curvilinear MRC evaluation.
+3. **22 Benchmark Mask Layouts** in both **`.poly`** (`data/`, for CLI) and **GDSII `.gds`** (`gds/`, for KLayout) formats.
 
 ---
 
@@ -33,11 +33,16 @@ RollMRC/
 │   │   └── RollMRC-KLayout-Setup-win64.exe    # Windows x64 KLayout Salt plugin installer
 │   └── linux/
 │       └── RollMRC-KLayout-Setup-linux-x86_64.run  # Linux x86_64 KLayout Salt plugin installer
-└── data/                                      # 22 curvilinear vector mask layouts (.poly)
-    ├── CurvILT_mask1..10.poly
-    ├── post_opc_arbiter_M1..4.poly
-    ├── post_opc_alu_M1..4.poly
-    └── post_opc_gcd_M1..4.poly
+├── data/                                      # 22 curvilinear vector mask layouts (.poly, for CLI)
+│   ├── CurvILT_mask1..10.poly
+│   ├── post_opc_arbiter_M1..4.poly
+│   ├── post_opc_alu_M1..4.poly
+│   └── post_opc_gcd_M1..4.poly
+└── gds/                                       # 22 matching GDSII mask layouts (.gds, for KLayout)
+    ├── CurvILT_mask1..10.gds
+    ├── arbiter_opc_arbiter_L{237,247,257,267}_D0.gds
+    ├── alu_opc_alu_L{237,247,257,267}_D0.gds
+    └── gcd_opc_gcd_L{237,247,257,267}_D0.gds
 ```
 
 ---
@@ -156,7 +161,7 @@ Uninstall:
 
 ### Using RollMRC Inside KLayout
 
-1. Restart KLayout after installation and open any GDSII / OASIS mask layout.
+1. Restart KLayout after installation and open any GDSII / OASIS mask layout (for example, `gds/CurvILT_mask1.gds` or `gds/alu_opc_alu_L267_D0.gds`).
 2. Launch via the toolbar button **`RollMRC`** or menu **`Tools -> RollMRC Mask Rule Checker...`**.
 3. Select the target cell and source layer to inspect layout metadata (DBU, bounding box, raw shapes, merged polygons/holes, boundary vertices, net mask area).
 4. Enable any combination of the four rules (**Minimum Spacing**, **Minimum Width**, **Minimum Bend Radius**, **Minimum Area**), set thresholds, and assign **mutually exclusive display layers** (default `901/0`–`904/0`, or any custom `Layer/Datatype`).
@@ -168,16 +173,16 @@ Uninstall:
 
 ---
 
-## 3. Benchmark Layouts (`data/`)
+## 3. Benchmark Layouts (`data/` & `gds/`)
 
-`data/` contains the 22 curvilinear vector `.poly` layouts used in RollMRC evaluation:
+Both `data/` (`.poly` vector format for CLI) and `gds/` (GDSII `.gds` format for KLayout) contain the same 22 curvilinear mask layouts used in RollMRC evaluation:
 
-| Suite | Layouts | Grid Precision | Description |
-| --- | --- | --- | --- |
-| **CurvILT** | `CurvILT_mask1..10.poly` (10) | `1 nm` | Post-ILT curvilinear masks from ICCAD 2013 benchmarks |
-| **Arbiter** | `post_opc_arbiter_M1..4.poly` (4) | `0.1 nm` | Calibre pxOPC 45 nm Arbiter metal layers M1–M4 |
-| **ALU** | `post_opc_alu_M1..4.poly` (4) | `0.1 nm` | Calibre pxOPC 45 nm ALU metal layers M1–M4 |
-| **GCD** | `post_opc_gcd_M1..4.poly` (4) | `0.1 nm` | Calibre pxOPC 45 nm GCD metal layers M1–M4 |
+| Suite | CLI `.poly` (`data/`) | KLayout `.gds` (`gds/`) | Grid Precision | Description |
+| --- | --- | --- | --- | --- |
+| **CurvILT** | `CurvILT_mask1..10.poly` (10) | `CurvILT_mask1..10.gds` (10) | `1 nm` | Post-ILT curvilinear masks from ICCAD 2013 benchmarks |
+| **Arbiter** | `post_opc_arbiter_M1..4.poly` (4) | `arbiter_opc_arbiter_L{237,247,257,267}_D0.gds` (4) | `0.1 nm` | Calibre pxOPC 45 nm Arbiter metal layers M1–M4 |
+| **ALU** | `post_opc_alu_M1..4.poly` (4) | `alu_opc_alu_L{237,247,257,267}_D0.gds` (4) | `0.1 nm` | Calibre pxOPC 45 nm ALU metal layers M1–M4 |
+| **GCD** | `post_opc_gcd_M1..4.poly` (4) | `gcd_opc_gcd_L{237,247,257,267}_D0.gds` (4) | `0.1 nm` | Calibre pxOPC 45 nm GCD metal layers M1–M4 |
 
 ---
 

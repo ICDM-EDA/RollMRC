@@ -1,108 +1,240 @@
-# RollMRC Binary Distribution
+<div align="center">
 
-**RollMRC** is a high-performance curvilinear Mask Rule Checking (MRC) engine based on rolling-ball collision detection with spatial R-tree acceleration and OpenMP multithreading.
+<img src="assets/logo.png" alt="RollMRC Logo" width="112" />
 
-This repository provides a **binary-only distribution** containing:
-1. **Prebuilt CLI Executables** for both **Linux x86_64** and **Windows x64** (ready to run out of the box with no build toolchain required).
-2. **Native KLayout GUI Plugin Installers** for **Windows x64** and **Linux x86_64** (direct in-memory `kdb::Region` bridge to the native C++17 engine—no intermediate `.poly` export required).
-3. **22 Benchmark Mask Layouts** in both **`.poly`** (`data/`, for CLI) and **GDSII `.gds`** (`gds/`, for KLayout) formats.
+# RollMRC
+
+### Efficient Curvilinear Mask Rule Checking via Rolling-Ball Collision Detection
+
+<p>
+  <img src="https://img.shields.io/badge/Platform-Linux%20x86__64%20%7C%20Windows%20x64-0F172A?style=flat-square" alt="Platform" />
+  <img src="https://img.shields.io/badge/KLayout%20Plugin-0.28%E2%80%930.30%2B%20Ready-0284C7?style=flat-square" alt="KLayout Plugin" />
+  <img src="https://img.shields.io/badge/vs.%20KLayout%20(Spacing)-341.1%C3%97%20Faster-F59E0B?style=flat-square" alt="341.1x Faster Spacing" />
+  <img src="https://img.shields.io/badge/vs.%20KLayout%20(Bend%20%2F%20Width)-42.0%C3%97%20%2F%2031.5%C3%97%20Faster-2563EB?style=flat-square" alt="Bend and Width Speedup" />
+  <img src="https://img.shields.io/badge/Accuracy-100%25%20Hit%20Rate%20(0%20Miss%20%C2%B7%200%20False)-059669?style=flat-square" alt="100% Accuracy" />
+</p>
+
+<p>
+  <b><a href="#highlights">Key Highlights</a></b> &nbsp;&bull;&nbsp;
+  <b><a href="#benchmarks">Performance vs. KLayout</a></b> &nbsp;&bull;&nbsp;
+  <b><a href="#klayout-plugin">KLayout Plugin</a></b> &nbsp;&bull;&nbsp;
+  <b><a href="#cli">Standalone CLI</a></b> &nbsp;&bull;&nbsp;
+  <b><a href="#datasets">22 Benchmark Masks</a></b> &nbsp;&bull;&nbsp;
+  <b><a href="#citation">Citation</a></b>
+</p>
+
+</div>
 
 ---
 
-## Repository Structure
+<a id="highlights"></a>
 
-```text
-RollMRC/
-├── README.md
-├── LICENSE
-├── THIRD_PARTY_NOTICES.md
-├── run.sh                                     # Linux CLI shortcut (-> cli/linux/run.sh)
-├── run.bat                                    # Windows CLI shortcut (-> cli/windows/run.bat)
-├── cli/
-│   ├── linux/
-│   │   ├── rollmrc                            # Prebuilt Linux x86_64 CLI executable
-│   │   ├── run.sh                             # Launcher setting LD_LIBRARY_PATH=./lib
-│   │   └── lib/                               # Bundled OpenCV 4.14 & runtime shared libraries
-│   ├── windows/
-│   │   ├── rollmrc.exe                        # Static single-file Windows x64 CLI executable
-│   │   └── run.bat                            # Windows CLI launcher
-│   └── jobs/
-│       └── example.mrc                        # Example batch checking job (ALU M1, all 4 rules)
-├── klayout/
-│   ├── windows/
-│   │   └── RollMRC-KLayout-Setup-win64.exe    # Windows x64 KLayout Salt plugin installer
-│   └── linux/
-│       └── RollMRC-KLayout-Setup-linux-x86_64.run  # Linux x86_64 KLayout Salt plugin installer
-├── data/                                      # 22 curvilinear vector mask layouts (.poly, for CLI)
-│   ├── CurvILT_mask1..10.poly
-│   ├── post_opc_arbiter_M1..4.poly
-│   ├── post_opc_alu_M1..4.poly
-│   └── post_opc_gcd_M1..4.poly
-└── gds/                                       # 22 matching GDSII mask layouts (.gds, for KLayout)
-    ├── CurvILT_mask1..10.gds
-    ├── arbiter_opc_arbiter_L{237,247,257,267}_D0.gds
-    ├── alu_opc_alu_L{237,247,257,267}_D0.gds
-    └── gcd_opc_gcd_L{237,247,257,267}_D0.gds
+## ✨ Key Highlights
+
+**RollMRC** reformulates curvilinear Mask Rule Checking (CL-MRC) as a **tangential rolling-ball collision detection** problem, eliminating the exhaustive pairwise edge matching bottleneck of conventional polygon DRC engines on dense Inverse Lithography Technology (ILT) and post-OPC masks.
+
+- **Unified Four-Rule Curvilinear Engine** — Evaluates **Minimum Spacing**, **Minimum Width**, **Discrete Bend Radius** (local three-point Menger circumradius), and **Minimum Net Area** (exact outer-minus-hole Surveyor's formula) in a single shared contour-profiling pipeline without altering source geometry.
+- **Orders-of-Magnitude Speedup over KLayout** — Achieves **`341.1×`** (Spacing), **`41.98×`** (Bend Radius), **`31.5×`** (Width), and **`31.4×`** (Minimum Area) single-thread geometric-mean speedups over KLayout across 22 industrial ILT and 45 nm post-OPC masks, with up to **`1,262×`** peak single-thread speedup and **`2.98×`** additional multi-thread scaling.
+- **Audited Zero-Defect Precision** — Delivers a **`100.00%` reference hit rate** (under a strict `10 nm` Euclidean witness tolerance) with **`0` missed violations** and **`0` geometric false detections** across all 22 benchmark masks.
+- **Turnkey Binary Package (KLayout GUI + Cross-Platform CLI)** — Ships precompiled **Linux `x86_64`** & **Windows `x64`** CLI engines alongside native one-click **KLayout Salt plugin installers** featuring direct in-memory `kdb` layout transfer (zero intermediate `.poly` file I/O).
+
+---
+
+<a id="benchmarks"></a>
+
+## 🚀 Performance vs. KLayout
+
+All benchmarks below are evaluated on **22 curvilinear mask layouts** (`10` ICCAD 2013 post-ILT masks + `12` Calibre pxOPC 45 nm metal masks for `Arbiter`, `ALU`, and `GCD`, ranging from `1,395` up to **`1,763,035` contour edges**) on an AMD EPYC 9554 (3.75 GHz) platform at sampling step `L_max = 16 nm`.
+
+<p align="center">
+  <img src="assets/klayout_benchmark.png" alt="RollMRC vs. KLayout Performance Comparison" width="100%" />
+</p>
+
+### 1. Per-Rule Speedup Summary over KLayout (Single-Thread, All 22 Masks)
+
+| MRC Rule | Rule Threshold | KLayout Baseline | RollMRC Geomean Speedup | Peak Single-Mask Speedup | Reference Hit Rate (`10 nm`) | Missed / False |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Minimum Spacing** | `50 nm` | `1.0×` (Native DRC) | **`341.1×`** | **`1,262.4×`** (`Mask6`: `655.2 ms` &rarr; `0.519 ms`) | **`100.00%`** | `0` / `0` |
+| **Minimum Width** | `50 nm` | `1.0×` (Native DRC) | **`31.5×`** | **`124.6×`** (`Mask8`: `1,642.4 ms` &rarr; `13.18 ms`) | **`100.00%`** | `0` / `0` |
+| **Minimum Bend Radius** | `5 nm` / `20 nm` | `1.0×` (KLayout Geometry API*) | **`41.98×`** | **`194.8×`** (`Arbiter M3`: `117.4 ms` &rarr; `0.603 ms`) | **`100.00%`** | `0` / `0` |
+| **Minimum Area** | `0.01 µm²` (`10,000 nm²`) | `1.0×` (Native DRC) | **`31.4×`** | **`132.9×`** (`ALU M2`: `52.88 ms` &rarr; `0.398 ms`) | **`100.00%`** | `0` / `0` |
+
+> *Note: Because native KLayout DRC does not provide a built-in curvilinear bend-radius check, `KLayout*` implements the identical three-point discrete circumradius rule via KLayout's geometry API. Thresholds for Bend Radius are `5 nm` on `CurvILT Mask1–10` and `20 nm` on `Arbiter / ALU / GCD`.*
+
+### 2. Representative Mask Runtime Breakdown (KLayout vs. RollMRC, Single-Thread)
+
+From compact ILT tiles to million-edge post-OPC full-block masks, RollMRC reduces multi-second / nearly one-minute KLayout checks down to milliseconds:
+
+| Design | Polygons (`N_poly`) | Contour Edges (`N_edge`) | Spacing (`50 nm`) KLayout | Spacing (`50 nm`) **RollMRC** | **Spacing Speedup** | Width (`50 nm`) KLayout | Width (`50 nm`) **RollMRC** | **Width Speedup** | Bend KLayout* | Bend **RollMRC** | **Bend Speedup** |
+| :--- | ---: | ---: | ---: | ---: | :---: | ---: | ---: | :---: | ---: | ---: | :---: |
+| **CurvILT Mask1** | 33 | 9,078 | 525.1 ms | **0.707 ms** | **`742.7×`** | 940.8 ms | **12.24 ms** | **`76.9×`** | 49.84 ms | **2.67 ms** | **`18.7×`** |
+| **CurvILT Mask6** | 24 | 8,625 | 655.2 ms | **0.519 ms** | **`1,262.4×`** | 730.3 ms | **11.07 ms** | **`66.0×`** | 56.70 ms | **2.44 ms** | **`23.2×`** |
+| **CurvILT Mask8** | 28 | 8,434 | 770.1 ms | **0.733 ms** | **`1,050.6×`** | 1,642.4 ms | **13.18 ms** | **`124.6×`** | 43.71 ms | **3.26 ms** | **`13.4×`** |
+| **Arbiter M1** | 277 | 59,114 | 1,710.7 ms | **3.03 ms** | **`564.6×`** | 896.2 ms | **48.11 ms** | **`18.6×`** | 326.35 ms | **3.00 ms** | **`109.0×`** |
+| **ALU M1** | 6,573 | 1,157,633 | 28,550.3 ms | **90.62 ms** | **`315.1×`** | 15,690.2 ms | **911.1 ms** | **`17.2×`** | 7,406.3 ms | **142.6 ms** | **`51.9×`** |
+| **GCD M2** | 9,966 | 1,230,623 | 14,189.8 ms | **88.34 ms** | **`160.6×`** | 18,352.8 ms | **972.1 ms** | **`18.9×`** | 6,288.7 ms | **173.6 ms** | **`36.2×`** |
+| **GCD M1** | 9,122 | 1,763,035 | 44,305.4 ms | **109.4 ms** | **`405.0×`** | 23,782.9 ms | **1,109.1 ms** | **`21.4×`** | 11,632.4 ms | **220.1 ms** | **`52.9×`** |
+
+<details>
+<summary><b>📊 Click to expand Full 22-Layout Benchmark Tables vs. KLayout (Spacing, Width, Bend, and Min. Area)</b></summary>
+
+<br/>
+
+#### Complete Single-Thread Comparison Across All 22 Masks (`L_max = 16 nm`)
+
+| Benchmark | Design | `N_poly` | `N_edge` | Spacing KLayout (ms) | Spacing RollMRC (ms) | Spacing Speedup | Width KLayout (ms) | Width RollMRC (ms) | Width Speedup | Bend KLayout* (ms) | Bend RollMRC (ms) | MinArea KLayout (ms) | MinArea RollMRC (ms) |
+| :--- | :--- | ---: | ---: | ---: | ---: | :---: | ---: | ---: | :---: | ---: | ---: | ---: | ---: |
+| **ICCAD 2013** | `Mask1` | 33 | 9,078 | 525.1 | **0.707** | `742.7×` | 940.8 | **12.24** | `76.9×` | 49.84 | **2.67** | 0.054 | **0.003** |
+| **ICCAD 2013** | `Mask2` | 22 | 8,119 | 441.0 | **0.861** | `512.2×` | 721.5 | **10.55** | `68.4×` | 52.51 | **2.46** | 0.086 | **<0.001** |
+| **ICCAD 2013** | `Mask3` | 32 | 9,950 | 828.6 | **1.92** | `431.6×` | 769.0 | **13.24** | `58.1×` | 65.30 | **3.08** | 0.097 | **0.003** |
+| **ICCAD 2013** | `Mask4` | 33 | 7,743 | 485.9 | **0.800** | `607.4×` | 716.8 | **10.64** | `67.4×` | 41.84 | **2.23** | 0.084 | **0.004** |
+| **ICCAD 2013** | `Mask5` | 24 | 8,055 | 505.0 | **0.987** | `511.7×` | 508.6 | **10.70** | `47.5×` | 43.97 | **2.10** | 0.052 | **0.002** |
+| **ICCAD 2013** | `Mask6` | 24 | 8,625 | 655.2 | **0.519** | `1,262.4×` | 730.3 | **11.07** | `66.0×` | 56.70 | **2.44** | 0.050 | **0.002** |
+| **ICCAD 2013** | `Mask7` | 28 | 7,240 | 644.3 | **1.47** | `438.3×` | 802.6 | **9.91** | `81.0×` | 46.64 | **2.21** | 0.188 | **0.003** |
+| **ICCAD 2013** | `Mask8` | 28 | 8,434 | 770.1 | **0.733** | `1,050.6×` | 1,642.4 | **13.18** | `124.6×` | 43.71 | **3.26** | 0.068 | **0.004** |
+| **ICCAD 2013** | `Mask9` | 27 | 9,060 | 494.6 | **0.672** | `736.0×` | 631.7 | **11.66** | `54.2×` | 52.88 | **2.63** | 0.083 | **0.003** |
+| **ICCAD 2013** | `Mask10` | 29 | 5,957 | 47.99 | **0.044** | `1,090.7×` | 442.3 | **7.83** | `56.5×` | 32.76 | **1.86** | 0.099 | **0.003** |
+| **PDB 45 nm** | `Arbiter M1` | 277 | 59,114 | 1,710.7 | **3.03** | `564.6×` | 896.2 | **48.11** | `18.6×` | 326.35 | **3.00** | 0.379 | **0.010** |
+| **PDB 45 nm** | `Arbiter M2` | 250 | 24,695 | 287.7 | **2.94** | `97.9×` | 338.9 | **18.77** | `18.1×` | 153.45 | **1.39** | 0.260 | **0.011** |
+| **PDB 45 nm** | `Arbiter M3` | 91 | 18,466 | 147.8 | **0.554** | `266.8×` | 256.3 | **16.23** | `15.8×` | 117.40 | **0.603** | 0.092 | **0.003** |
+| **PDB 45 nm** | `Arbiter M4` | 9 | 1,395 | 8.14 | **0.043** | `189.3×` | 21.20 | **1.20** | `17.7×` | 8.81 | **0.067** | 0.056 | **0.001** |
+| **PDB 45 nm** | `ALU M1` | 6,573 | 1,157,633 | 28,550.3 | **90.62** | `315.1×` | 15,690.2 | **911.1** | `17.2×` | 7,406.3 | **142.6** | 24.25 | **0.682** |
+| **PDB 45 nm** | `ALU M2` | 6,854 | 842,653 | 8,774.4 | **59.57** | `147.3×` | 10,929.2 | **647.7** | `16.9×` | 4,115.2 | **86.67** | 52.88 | **0.398** |
+| **PDB 45 nm** | `ALU M3` | 3,001 | 528,202 | 4,633.5 | **34.15** | `135.7×` | 6,606.7 | **513.9** | `12.9×` | 2,919.4 | **44.27** | 6.61 | **0.331** |
+| **PDB 45 nm** | `ALU M4` | 384 | 58,022 | 531.3 | **5.24** | `101.4×` | 1,048.3 | **88.20** | `11.9×` | 301.76 | **2.72** | 0.733 | **0.018** |
+| **PDB 45 nm** | `GCD M1` | 9,122 | 1,763,035 | 44,305.4 | **109.4** | `405.0×` | 23,782.9 | **1,109.1** | `21.4×` | 11,632.4 | **220.1** | 21.98 | **0.490** |
+| **PDB 45 nm** | `GCD M2` | 9,966 | 1,230,623 | 14,189.8 | **88.34** | `160.6×` | 18,352.8 | **972.1** | `18.9×` | 6,288.7 | **173.6** | 37.65 | **3.91** |
+| **PDB 45 nm** | `GCD M3` | 4,864 | 829,813 | 8,628.2 | **45.77** | `188.5×` | 12,156.5 | **708.1** | `17.2×` | 3,991.2 | **52.19** | 11.33 | **0.214** |
+| **PDB 45 nm** | `GCD M4` | 1,274 | 175,576 | 2,037.3 | **20.07** | `101.5×` | 3,205.7 | **197.1** | `16.3×` | 826.27 | **10.22** | 1.62 | **0.063** |
+
+</details>
+
+### 3. Multi-Thread Parallel Scalability
+
+Dynamic ring-partitioned scheduling yields deterministic violation outputs identical to single-thread execution while further multiplying throughput across CPU cores:
+
+| CPU Threads | **1 Thread** | **2 Threads** | **4 Threads** | **8 Threads** | **16 Threads** | Effective Geomean vs. 1T KLayout |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Minimum Spacing** | `1.00×` | `1.56×` | `2.26×` | `2.88×` | **`2.98×`** | **`~1,016×` faster** |
+| **Minimum Width** | `1.00×` | `1.65×` | `2.24×` | `2.77×` | **`2.79×`** | **`~87.9×` faster** |
+| **Minimum Bend Radius** | `1.00×` | `1.19×` | `1.28×` | **`1.52×`** | `1.40×` | **`~63.8×` faster** (at 8T) |
+
+---
+
+<a id="klayout-plugin"></a>
+
+## 🧩 KLayout Plugin Installation & Usage
+
+The RollMRC KLayout plugin registers as a native **Salt package** and transfers mask polygons directly from KLayout's in-memory `kdb::Region` to the native RollMRC engine—eliminating intermediate file conversion overhead.
+
+### 1. One-Click / Command-Line Installation
+
+#### Windows (`x64`)
+
+Double-click `klayout\windows\RollMRC-KLayout-Setup-win64.exe` in File Explorer, or run in PowerShell / Command Prompt:
+
+```powershell
+# Install or upgrade RollMRC plugin
+.\klayout\windows\RollMRC-KLayout-Setup-win64.exe --install
+
+# Uninstall RollMRC plugin
+.\klayout\windows\RollMRC-KLayout-Setup-win64.exe --uninstall
 ```
 
+#### Linux (`x86_64`)
+
+```bash
+chmod +x klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run
+
+# Install or upgrade RollMRC plugin
+./klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run --install
+
+# Uninstall RollMRC plugin
+./klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run --uninstall
+```
+
+#### Installer Options
+
+| Option | Description |
+| :--- | :--- |
+| `--install` | Install or upgrade `rollmrc_plugin` in KLayout's Salt folder *(default)* |
+| `--uninstall` | Cleanly remove `rollmrc_plugin` from KLayout's Salt folder |
+| `--salt-dir <path>` | Override target Salt folder *(defaults to `$KLAYOUT_HOME/salt`, `%USERPROFILE%\KLayout\salt` on Windows, or `~/.klayout/salt` on Linux)* |
+| `--quiet`, `-q` | Non-interactive execution (suppresses exit prompt when double-clicked on Windows) |
+| `--version`, `--help` | Print installer version or command-line help |
+
+> **Note:** Please close running KLayout windows prior to upgrading or uninstalling so the loaded native engine binary is not locked by the OS.
+
+### 2. Interactive Workflow Inside KLayout
+
+1. **Open a Mask Layout** — Launch KLayout and open any GDSII / OASIS layout (e.g., `gds/CurvILT_mask1.gds` or `gds/alu_opc_alu_L237_D0.gds`).
+2. **Open RollMRC** — Click **`RollMRC`** on the KLayout toolbar (or **`Tools -> RollMRC Mask Rule Checker...`**).
+3. **Inspect Layout Geometry** — Choose the target **Cell** and **Source Layer** to view live DBU, bounding box, raw shape count, merged polygons/holes, boundary vertex count, and exact net mask area.
+4. **Configure Rules & Exclusive Display Layers** — Toggle any combination of **Minimum Spacing**, **Minimum Width**, **Minimum Bend Radius**, and **Minimum Area**, specify thresholds and CPU threads, and assign **mutually exclusive output layers** (`901/0`–`904/0` presets or any custom `Layer/Datatype`).
+5. **Run & Inspect Violations** — Click **`Check`**:
+   - **Spacing / Width / Bend**: rendered as crisp point markers at exact violation coordinates.
+   - **Minimum Area**: highlights the entire violating polygon (preserving interior holes).
+   - Click any row in the interactive violation table to zoom the KLayout canvas directly to that location.
+6. **Export Reports** — Click **`Save`** to export both a KLayout Marker Database (`<name>.lyrdb`) and a structured plain-text engineering report (`<name>_report.txt`) containing design parameters, layout geometry stats, rule summaries, and 4-column violation point coordinates. Closing with unsaved results automatically prompts before exit.
+
 ---
 
-## 1. CLI Quick Start
+<a id="cli"></a>
+
+## 💻 CLI Installation & Usage
+
+No compilation or external library installation is required on either operating system.
 
 ### Linux (`x86_64`)
 
-No external OpenCV or Boost installation is needed; `run.sh` loads the bundled shared libraries in `cli/linux/lib/` automatically.
+`run.sh` automatically configures `LD_LIBRARY_PATH` to use the bundled shared libraries under `cli/linux/lib/`:
 
 ```bash
 chmod +x run.sh cli/linux/run.sh cli/linux/rollmrc
+
+# Run the example 4-rule batch job on ALU M1
 ./run.sh cli/jobs/example.mrc
-```
 
-Specify thread count or explicit `-s` flag:
-
-```bash
-./run.sh -s cli/jobs/example.mrc
+# Run with 8 CPU threads
 ./run.sh -t 8 cli/jobs/example.mrc
+
+# Launch interactive shell
+./run.sh
 ```
 
 ### Windows (`x64`)
 
-`cli/windows/rollmrc.exe` is a statically linked, single-file executable with zero external DLL dependencies.
+`cli/windows/rollmrc.exe` is a self-contained static executable with **zero external DLL dependencies**:
 
 ```powershell
+# Run the example 4-rule batch job on ALU M1
 .\run.bat cli\jobs\example.mrc
+
+# Run with 8 CPU threads
 .\run.bat -t 8 cli\jobs\example.mrc
+
+# Launch interactive shell
+.\run.bat
 ```
 
-Running `./run.sh` (Linux) or `.\run.bat` (Windows) without arguments starts the interactive command shell.
+### CLI Scripting Reference
 
-### Supported Input Formats
+| Command | Description |
+| :--- | :--- |
+| `load <filepath>` | Queue a mask layout (`.poly` on Linux & Windows; `.png` also supported on Linux) |
+| `clear` | Clear all queued layouts |
+| `set space <nm>` | Set minimum spacing threshold in `nm` |
+| `set width <nm>` | Set minimum width threshold in `nm` |
+| `set bend <nm>` | Set minimum discrete bend radius threshold in `nm` |
+| `set min_area <nm^2>` | Set minimum net polygon area threshold in `nm²` |
+| `set sample_step <nm>` | Set uniform collinear boundary densification step `L_max` in `nm` (`> 0`) |
+| `set threads <n>` | Set default CPU thread count |
+| `show` | Display active thresholds and queued layouts |
+| `check [space\|width\|bend\|minarea\|all] [threads]` | Execute selected rule(s) across queued layouts |
+| `report [dir_path]` | Write violation reports to `dir_path` *(default: current directory)* |
+| `help` / `exit` / `quit` | Print command help or exit interactive mode |
 
-| Platform | Vector `.poly` | Raster `.png` | External Dependencies |
-| --- | :---: | :---: | --- |
-| **Linux x86_64** (`cli/linux/rollmrc`) | Yes | Yes | None (bundled in `cli/linux/lib/`) |
-| **Windows x64** (`cli/windows/rollmrc.exe`) | Yes | — | None (fully static executable) |
-
-### CLI Job Commands
-
-```text
-load <layout_path>               # Add a mask layout to the checking queue
-clear                            # Clear queued layouts
-set space <nm>                   # Minimum spacing threshold (nm)
-set width <nm>                   # Minimum width threshold (nm)
-set bend <nm>                    # Minimum bend radius threshold (nm)
-set min_area <nm^2>              # Minimum polygon area threshold (nm^2)
-set sample_step <nm>             # Uniform boundary densification step (nm, > 0)
-set threads <n>                  # Default OpenMP thread count
-show                             # Print current parameters and loaded layouts
-check [space|width|bend|minarea|all] [threads]
-report [output_dir]              # Export violation reports to directory
-help / exit / quit
-```
-
-> **Geometry Note:** Input contours are checked as supplied without Douglas–Peucker simplification. `sample_step` controls only uniform contour densification prior to rolling-ball collision queries. Legacy job files containing `set simplify ...` or `set simplify_eps ...` remain accepted and ignored.
-
-Example job file ([`cli/jobs/example.mrc`](cli/jobs/example.mrc)):
+Example batch job ([`cli/jobs/example.mrc`](cli/jobs/example.mrc)):
 
 ```text
 set sample_step 16
@@ -116,86 +248,65 @@ check all
 
 ---
 
-## 2. KLayout Plugin Installer
+<a id="datasets"></a>
 
-The KLayout plugin integrates RollMRC directly into KLayout as a **Salt package**. Mask polygons are transferred directly from KLayout's in-memory `kdb::Region` to the native C++17 engine (`rollmrc_kdb.dll` / `librollmrc_kdb.so`) without exporting temporary `.poly` files.
+## 📦 Repository Layout & Benchmark Datasets (`data/` & `gds/`)
 
-### Install on Windows (`x64`)
-
-Double-click `klayout\windows\RollMRC-KLayout-Setup-win64.exe`, or run from PowerShell / Command Prompt:
-
-```powershell
-.\klayout\windows\RollMRC-KLayout-Setup-win64.exe --install
+```text
+RollMRC/
+├── assets/                                    # Brand logo & benchmark comparison figures
+├── cli/
+│   ├── linux/                                 # Prebuilt Linux x86_64 CLI + bundled runtime .so
+│   ├── windows/                               # Static single-file Windows x64 CLI (rollmrc.exe)
+│   └── jobs/example.mrc                       # Sample 4-rule batch job
+├── klayout/
+│   ├── windows/RollMRC-KLayout-Setup-win64.exe        # Native Windows x64 KLayout plugin installer
+│   └── linux/RollMRC-KLayout-Setup-linux-x86_64.run   # Native Linux x86_64 KLayout plugin installer
+├── data/                                      # 22 curvilinear vector mask layouts (.poly, for CLI)
+├── gds/                                       # 22 matching GDSII mask layouts (.gds, for KLayout)
+├── run.sh / run.bat                           # Root convenience CLI launchers
+├── LICENSE                                    # Binary evaluation license
+└── THIRD_PARTY_NOTICES.md                     # Open-source runtime attributions
 ```
 
-Uninstall:
+Both `data/` (`.poly` vector contours) and `gds/` (GDSII layouts) ship the complete 22-mask benchmark suite:
 
-```powershell
-.\klayout\windows\RollMRC-KLayout-Setup-win64.exe --uninstall
-```
-
-### Install on Linux (`x86_64`)
-
-```bash
-chmod +x klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run
-./klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run --install
-```
-
-Uninstall:
-
-```bash
-./klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run --uninstall
-```
-
-### Installer CLI Options (Both Platforms)
-
-| Flag | Description |
-| --- | --- |
-| `--install` | Install or upgrade the plugin into KLayout's Salt directory (default) |
-| `--uninstall` | Remove `rollmrc_plugin` from KLayout's Salt directory |
-| `--salt-dir <path>` | Override target KLayout Salt directory (defaults to `$KLAYOUT_HOME/salt`, `%USERPROFILE%\KLayout\salt` on Windows, or `~/.klayout/salt` on Linux) |
-| `--quiet` / `-q` | Non-interactive mode (no exit pause on Windows) |
-| `--version` / `--help` | Display version or usage information |
-
-> **Tip:** Close running KLayout instances before upgrading or uninstalling so the native engine library is not locked.
-
-### Using RollMRC Inside KLayout
-
-1. Restart KLayout after installation and open any GDSII / OASIS mask layout (for example, `gds/CurvILT_mask1.gds` or `gds/alu_opc_alu_L267_D0.gds`).
-2. Launch via the toolbar button **`RollMRC`** or menu **`Tools -> RollMRC Mask Rule Checker...`**.
-3. Select the target cell and source layer to inspect layout metadata (DBU, bounding box, raw shapes, merged polygons/holes, boundary vertices, net mask area).
-4. Enable any combination of the four rules (**Minimum Spacing**, **Minimum Width**, **Minimum Bend Radius**, **Minimum Area**), set thresholds, and assign **mutually exclusive display layers** (default `901/0`–`904/0`, or any custom `Layer/Datatype`).
-5. Click **`Check`** to run non-blocking multithreaded checking:
-   - **Spacing / Width / Bend**: rendered as point markers at exact violation locations.
-   - **Minimum Area**: highlights the entire violating polygon (preserving holes).
-   - Click any row in the violation table to zoom directly to the violation site.
-6. Click **`Save`** to export both `<name>.lyrdb` (KLayout Marker Database) and `<name>_report.txt` (simulation configuration, layout summary, violation summary, and violation point coordinates). Clicking **`Close`** with unsaved results prompts before exit.
+| Suite | CLI `.poly` (`data/`) | KLayout `.gds` (`gds/`) | Grid | Source & Technology |
+| :--- | :--- | :--- | :---: | :--- |
+| **CurvILT** (10) | `CurvILT_mask1..10.poly` | `CurvILT_mask1..10.gds` | `1.0 nm` | Post-ILT curvilinear masks from ICCAD 2013 / LithoBench |
+| **Arbiter** (4) | `post_opc_arbiter_M1..4.poly` | `arbiter_opc_arbiter_L{237,247,257,267}_D0.gds` | `0.1 nm` | Calibre pxOPC 45 nm Arbiter metal layers M1–M4 (`237/0`–`267/0`) |
+| **ALU** (4) | `post_opc_alu_M1..4.poly` | `alu_opc_alu_L{237,247,257,267}_D0.gds` | `0.1 nm` | Calibre pxOPC 45 nm ALU metal layers M1–M4 (`237/0`–`267/0`) |
+| **GCD** (4) | `post_opc_gcd_M1..4.poly` | `gcd_opc_gcd_L{237,247,257,267}_D0.gds` | `0.1 nm` | Calibre pxOPC 45 nm GCD metal layers M1–M4 (`237/0`–`267/0`) |
 
 ---
 
-## 3. Benchmark Layouts (`data/` & `gds/`)
+## 🖥️ System Requirements
 
-Both `data/` (`.poly` vector format for CLI) and `gds/` (GDSII `.gds` format for KLayout) contain the same 22 curvilinear mask layouts used in RollMRC evaluation:
-
-| Suite | CLI `.poly` (`data/`) | KLayout `.gds` (`gds/`) | Grid Precision | Description |
-| --- | --- | --- | --- | --- |
-| **CurvILT** | `CurvILT_mask1..10.poly` (10) | `CurvILT_mask1..10.gds` (10) | `1 nm` | Post-ILT curvilinear masks from ICCAD 2013 benchmarks |
-| **Arbiter** | `post_opc_arbiter_M1..4.poly` (4) | `arbiter_opc_arbiter_L{237,247,257,267}_D0.gds` (4) | `0.1 nm` | Calibre pxOPC 45 nm Arbiter metal layers M1–M4 |
-| **ALU** | `post_opc_alu_M1..4.poly` (4) | `alu_opc_alu_L{237,247,257,267}_D0.gds` (4) | `0.1 nm` | Calibre pxOPC 45 nm ALU metal layers M1–M4 |
-| **GCD** | `post_opc_gcd_M1..4.poly` (4) | `gcd_opc_gcd_L{237,247,257,267}_D0.gds` (4) | `0.1 nm` | Calibre pxOPC 45 nm GCD metal layers M1–M4 |
+- **Architecture:** `x86-64` (`x86-64-v2` baseline — SSE4.2 / POPCNT, supported by Intel/AMD processors since ~2010).
+- **Linux:** Any `x86_64` distribution with `glibc 2.27+` (Ubuntu 18.10+, Debian 10+, RHEL / Rocky / AlmaLinux 8+).
+- **Windows:** Windows 10 / Windows 11 (64-bit).
+- **KLayout (for GUI Plugin):** KLayout `0.28` – `0.30+` (official binary distribution with Python support).
 
 ---
 
-## 4. System Requirements
+<a id="citation"></a>
 
-- **CPU Architecture:** x86-64 with `x86-64-v2` baseline (SSE4.2 / POPCNT; supported by virtually all Intel/AMD CPUs from 2010 onward).
-- **Linux:** x86_64 distribution with `glibc 2.27+` (Ubuntu 18.10+, Debian 10+, RHEL/CentOS 8+).
-- **Windows:** Windows 10 / 11 (64-bit).
-- **KLayout (for GUI plugin):** KLayout 0.28–0.30+ with Python/PyQt5 support enabled (standard official installer).
+## 📖 Citation
+
+If RollMRC or its benchmark suite is helpful in your research or evaluation, please cite:
+
+```bibtex
+@article{xu2026rollmrc,
+  title   = {RollMRC: Efficient Curvilinear Mask Rule Checking via Rolling-Ball Collision Detection},
+  author  = {Xu, Tianyi and Shang, Xinyu and Shen, Yang and Ye, Bingyi and Li, Xiaojin and Zhang, Qing and Sun, Yabin and Zhang, Yuhang},
+  journal = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
+  year    = {2026}
+}
+```
 
 ---
 
-## 5. License & Third-Party Notices
+## 📄 License & Third-Party Notices
 
-- This repository distributes **compiled binaries only**; see [`LICENSE`](LICENSE) for binary usage and evaluation terms.
-- Bundled and statically linked open-source runtime components remain under their respective upstream licenses; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- This repository distributes **precompiled binaries only** under the evaluation terms in [`LICENSE`](LICENSE).
+- Bundled and statically linked open-source runtime libraries remain under their respective upstream licenses; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

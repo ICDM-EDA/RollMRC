@@ -9,4 +9,5 @@
 *.so binary
 *.so.* binary
 *.gds binary
+*.png binary
 cli/linux/rollmrc binary

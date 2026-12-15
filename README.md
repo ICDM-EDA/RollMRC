@@ -19,8 +19,7 @@
   <b><a href="#benchmarks">Performance vs. KLayout</a></b> &nbsp;&bull;&nbsp;
   <b><a href="#klayout-plugin">KLayout Plugin</a></b> &nbsp;&bull;&nbsp;
   <b><a href="#cli">Standalone CLI</a></b> &nbsp;&bull;&nbsp;
-  <b><a href="#datasets">22 Benchmark Masks</a></b> &nbsp;&bull;&nbsp;
-  <b><a href="#citation">Citation</a></b>
+  <b><a href="#datasets">22 Benchmark Masks</a></b>
 </p>
 
 </div>
@@ -286,23 +285,6 @@ Both `data/` (`.poly` vector contours) and `gds/` (GDSII layouts) ship the compl
 - **Linux:** Any `x86_64` distribution with `glibc 2.27+` (Ubuntu 18.10+, Debian 10+, RHEL / Rocky / AlmaLinux 8+).
 - **Windows:** Windows 10 / Windows 11 (64-bit).
 - **KLayout (for GUI Plugin):** KLayout `0.28` – `0.30+` (official binary distribution with Python support).
-
----
-
-<a id="citation"></a>
-
-## 📖 Citation
-
-If RollMRC or its benchmark suite is helpful in your research or evaluation, please cite:
-
-```bibtex
-@article{xu2026rollmrc,
-  title   = {RollMRC: Efficient Curvilinear Mask Rule Checking via Rolling-Ball Collision Detection},
-  author  = {Xu, Tianyi and Shang, Xinyu and Shen, Yang and Ye, Bingyi and Li, Xiaojin and Zhang, Qing and Sun, Yabin and Zhang, Yuhang},
-  journal = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
-  year    = {2026}
-}
-```
 
 ---
 

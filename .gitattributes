@@ -8,6 +8,8 @@
 *.run binary
 *.so binary
 *.so.* binary
+*.dylib binary
 *.gds binary
 *.png binary
 cli/linux/rollmrc binary
+cli/macos/rollmrc binary

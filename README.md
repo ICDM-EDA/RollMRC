@@ -7,7 +7,17 @@
 ### Efficient Curvilinear Mask Rule Checking via Rolling-Ball Collision Detection
 
 <p>
-  <img src="https://img.shields.io/badge/Platform-Linux%20x86__64%20%7C%20Windows%20x64-0F172A?style=flat-square" alt="Platform" />
+  <a href="https://icdm-eda.github.io/RollMRC/">
+    <img src="https://img.shields.io/badge/%F0%9F%8C%90%20Project%20Homepage-icdm--eda.github.io%2FRollMRC-0284C7?style=for-the-badge" alt="Official Website" />
+  </a>
+</p>
+
+<p>
+  <b>🌐 Live Interactive Website &amp; Rolling-Ball Demo: <a href="https://icdm-eda.github.io/RollMRC/">https://icdm-eda.github.io/RollMRC/</a></b>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Platform-Linux%20x86__64%20%7C%20Windows%20x64%20%7C%20macOS%20Universal-0F172A?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/KLayout%20Plugin-0.28%E2%80%930.30%2B%20Ready-0284C7?style=flat-square" alt="KLayout Plugin" />
   <img src="https://img.shields.io/badge/vs.%20KLayout%20(Spacing)-341.1%C3%97%20Faster-F59E0B?style=flat-square" alt="341.1x Faster Spacing" />
   <img src="https://img.shields.io/badge/vs.%20KLayout%20(Bend%20%2F%20Width)-42.0%C3%97%20%2F%2031.5%C3%97%20Faster-2563EB?style=flat-square" alt="Bend and Width Speedup" />
@@ -35,7 +45,7 @@
 - **Unified Four-Rule Curvilinear Engine** — Evaluates **Minimum Spacing**, **Minimum Width**, **Discrete Bend Radius** (local three-point Menger circumradius), and **Minimum Net Area** (exact outer-minus-hole Surveyor's formula) in a single shared contour-profiling pipeline without altering source geometry.
 - **Orders-of-Magnitude Speedup over KLayout** — Achieves **`341.1×`** (Spacing), **`41.98×`** (Bend Radius), **`31.5×`** (Width), and **`31.4×`** (Minimum Area) single-thread geometric-mean speedups over KLayout across 22 industrial ILT and 45 nm post-OPC masks, with up to **`1,262×`** peak single-thread speedup and **`2.98×`** additional multi-thread scaling.
 - **Audited Zero-Defect Precision** — Delivers a **`100.00%` reference hit rate** (under a strict `10 nm` Euclidean witness tolerance) with **`0` missed violations** and **`0` geometric false detections** across all 22 benchmark masks.
-- **Turnkey Binary Package (KLayout GUI + Cross-Platform CLI)** — Ships precompiled **Linux `x86_64`** & **Windows `x64`** CLI engines alongside native one-click **KLayout Salt plugin installers** featuring direct in-memory `kdb` layout transfer (zero intermediate `.poly` file I/O).
+- **Turnkey Binary Package (KLayout GUI + Cross-Platform CLI)** — Ships precompiled **Linux `x86_64`**, **Windows `x64`**, and **macOS Universal2 (`arm64` + `x86_64`)** CLI engines alongside native one-click **KLayout Salt plugin installers** featuring direct in-memory `kdb` layout transfer (zero intermediate `.poly` file I/O).
 
 ---
 
@@ -140,6 +150,20 @@ Double-click `klayout\windows\RollMRC-KLayout-Setup-win64.exe` in File Explorer,
 .\klayout\windows\RollMRC-KLayout-Setup-win64.exe --uninstall
 ```
 
+#### macOS (`Universal2`: Apple Silicon `arm64` & Intel `x86_64`)
+
+```bash
+# Clear browser quarantine attribute (if downloaded via web browser) and make executable
+xattr -cr klayout/macos/RollMRC-KLayout-Setup-macos-universal.run 2>/dev/null || true
+chmod +x klayout/macos/RollMRC-KLayout-Setup-macos-universal.run
+
+# Install or upgrade RollMRC plugin (into ~/.klayout/salt/rollmrc_plugin)
+./klayout/macos/RollMRC-KLayout-Setup-macos-universal.run --install
+
+# Uninstall RollMRC plugin
+./klayout/macos/RollMRC-KLayout-Setup-macos-universal.run --uninstall
+```
+
 #### Linux (`x86_64`)
 
 ```bash
@@ -158,7 +182,7 @@ chmod +x klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run
 | :--- | :--- |
 | `--install` | Install or upgrade `rollmrc_plugin` in KLayout's Salt folder *(default)* |
 | `--uninstall` | Cleanly remove `rollmrc_plugin` from KLayout's Salt folder |
-| `--salt-dir <path>` | Override target Salt folder *(defaults to `$KLAYOUT_HOME/salt`, `%USERPROFILE%\KLayout\salt` on Windows, or `~/.klayout/salt` on Linux)* |
+| `--salt-dir <path>` | Override target Salt folder *(defaults to `$KLAYOUT_HOME/salt`, `%USERPROFILE%\KLayout\salt` on Windows, or `~/.klayout/salt` on macOS & Linux)* |
 | `--quiet`, `-q` | Non-interactive execution (suppresses exit prompt when double-clicked on Windows) |
 | `--version`, `--help` | Print installer version or command-line help |
 
@@ -184,12 +208,12 @@ chmod +x klayout/linux/RollMRC-KLayout-Setup-linux-x86_64.run
 
 No compilation or external library installation is required on either operating system.
 
-### Linux (`x86_64`)
+### Linux (`x86_64`) & macOS (`Universal2`: Apple Silicon & Intel)
 
-`run.sh` automatically configures `LD_LIBRARY_PATH` to use the bundled shared libraries under `cli/linux/lib/`:
+`./run.sh` automatically detects **Linux** (`cli/linux/rollmrc` + bundled `lib/`) or **macOS** (`cli/macos/rollmrc` Universal2 binary with zero external dependencies):
 
 ```bash
-chmod +x run.sh cli/linux/run.sh cli/linux/rollmrc
+chmod +x run.sh cli/linux/run.sh cli/linux/rollmrc cli/macos/run.sh cli/macos/rollmrc
 
 # Run the example 4-rule batch job on ALU M1
 ./run.sh cli/jobs/example.mrc
@@ -220,7 +244,7 @@ chmod +x run.sh cli/linux/run.sh cli/linux/rollmrc
 
 | Command | Description |
 | :--- | :--- |
-| `load <filepath>` | Queue a mask layout (`.poly` on Linux & Windows; `.png` also supported on Linux) |
+| `load <filepath>` | Queue a mask layout (`.poly` on Linux, Windows & macOS; `.png` also supported on Linux) |
 | `clear` | Clear all queued layouts |
 | `set space <nm>` | Set minimum spacing threshold in `nm` |
 | `set width <nm>` | Set minimum width threshold in `nm` |
@@ -256,11 +280,13 @@ RollMRC/
 ├── assets/                                    # Brand logo & benchmark comparison figures
 ├── cli/
 │   ├── linux/                                 # Prebuilt Linux x86_64 CLI + bundled runtime .so
+│   ├── macos/                                 # Universal2 (arm64 + x86_64) macOS CLI (rollmrc)
 │   ├── windows/                               # Static single-file Windows x64 CLI (rollmrc.exe)
 │   └── jobs/example.mrc                       # Sample 4-rule batch job
 ├── klayout/
-│   ├── windows/RollMRC-KLayout-Setup-win64.exe        # Native Windows x64 KLayout plugin installer
-│   └── linux/RollMRC-KLayout-Setup-linux-x86_64.run   # Native Linux x86_64 KLayout plugin installer
+│   ├── windows/RollMRC-KLayout-Setup-win64.exe             # Native Windows x64 KLayout plugin installer
+│   ├── macos/RollMRC-KLayout-Setup-macos-universal.run     # Native macOS Universal2 KLayout plugin installer
+│   └── linux/RollMRC-KLayout-Setup-linux-x86_64.run        # Native Linux x86_64 KLayout plugin installer
 ├── data/                                      # 22 curvilinear vector mask layouts (.poly, for CLI)
 ├── gds/                                       # 22 matching GDSII mask layouts (.gds, for KLayout)
 ├── run.sh / run.bat                           # Root convenience CLI launchers
@@ -281,7 +307,8 @@ Both `data/` (`.poly` vector contours) and `gds/` (GDSII layouts) ship the compl
 
 ## 🖥️ System Requirements
 
-- **Architecture:** `x86-64` (`x86-64-v2` baseline — SSE4.2 / POPCNT, supported by Intel/AMD processors since ~2010).
+- **Architecture:** `x86-64` (`x86-64-v2` baseline) and **Apple Silicon `arm64`** (`M1` / `M2` / `M3` / `M4`).
+- **macOS:** macOS `12.0 Monterey` or newer (Universal2 native binary for both Apple Silicon and Intel Macs).
 - **Linux:** Any `x86_64` distribution with `glibc 2.27+` (Ubuntu 18.10+, Debian 10+, RHEL / Rocky / AlmaLinux 8+).
 - **Windows:** Windows 10 / Windows 11 (64-bit).
 - **KLayout (for GUI Plugin):** KLayout `0.28` – `0.30+` (official binary distribution with Python support).

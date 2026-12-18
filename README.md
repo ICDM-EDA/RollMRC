@@ -97,14 +97,20 @@ set min_area 10000
 check all
 ```
 
-## Benchmark Performance
+## Benchmarks
 
-All results are measured on **22 curvilinear masks** (`L_max = 16 nm`, Linux server with dual AMD EPYC 9554 @ 3.75 GHz, single-threaded unless noted). All tools evaluate identical geometry converted from the same GDSII layouts across two benchmark sources:
+All results are measured on **22 curvilinear masks** (`L_max = 16 nm`, Linux server with dual AMD EPYC 9554 @ 3.75 GHz, single-threaded unless noted). Both `data/` (`.poly`) and `gds/` (`.gds`) contain the same 22 layouts, and all tools evaluate identical geometry converted from the same GDSII inputs.
 
-- **ICCAD 2013 / LithoBench (10 masks, `Mask1`–`Mask10`)**: Post-ILT curvilinear mask layouts from the ICCAD 2013 CAD Contest benchmarks in LithoBench (`1.0 nm` grid; 5,957–9,950 contour edges).
-- **PDB / Calibre pxOPC (12 masks, `Arbiter`, `ALU`, `GCD` `M1`–`M4`)**: Calibre pxOPC-generated curvilinear masks for the 45 nm Arbiter, ALU, and GCD circuits from the Physical Design Database (PDB) (`0.1 nm` grid; 1,395–1,763,035 contour edges).
+### 1. Benchmark Layouts
 
-### 1. Single-Thread Geometric-Mean Speedup & Accuracy (22 Masks)
+| Source | Suite | Count | Grid | Contour Edges | Description |
+| :--- | :--- | :---: | :---: | ---: | :--- |
+| **ICCAD 2013 / LithoBench** | `CurvILT_mask1..10` | 10 | `1.0 nm` | 5,957–9,950 | Post-ILT curvilinear masks from the ICCAD 2013 CAD Contest in LithoBench |
+| **PDB / Calibre pxOPC** | `arbiter` (`M1`–`M4`) | 4 | `0.1 nm` | 1,395–59,114 | Calibre pxOPC 45 nm Arbiter masks from Physical Design Database (`237/0`–`267/0`) |
+| **PDB / Calibre pxOPC** | `alu` (`M1`–`M4`) | 4 | `0.1 nm` | 58,022–1,157,633 | Calibre pxOPC 45 nm ALU masks from Physical Design Database (`237/0`–`267/0`) |
+| **PDB / Calibre pxOPC** | `gcd` (`M1`–`M4`) | 4 | `0.1 nm` | 175,576–1,763,035 | Calibre pxOPC 45 nm GCD masks from Physical Design Database (`237/0`–`267/0`) |
+
+### 2. Single-Thread Geometric-Mean Speedup & Accuracy (22 Masks)
 
 <table>
   <thead>
@@ -169,7 +175,7 @@ All results are measured on **22 curvilinear masks** (`L_max = 16 nm`, Linux ser
 
 <sub>* Bend uses the identical three-point circumradius rule implemented via KLayout geometry APIs (5 nm on ICCAD 2013 Mask1–10; 20 nm on PDB Arbiter/ALU/GCD). &dagger; Calibre per-check time is estimated by differencing 5- and 10-repetition decks to remove license/startup overhead; its minimum-area entry is not directly comparable. EasyMRC-R is a reimplementation of the EasyMRC representative edge-sampling method.</sub>
 
-### 2. Representative Layout Runtime Comparison (Single-Thread, ms)
+### 3. Representative Layout Runtime Comparison (Single-Thread, ms)
 
 <table>
   <thead>
@@ -334,7 +340,7 @@ All results are measured on **22 curvilinear masks** (`L_max = 16 nm`, Linux ser
 
 </details>
 
-### 3. Multi-Thread Scalability (Geomean Speedup vs. 1 Thread, 22 Masks)
+### 4. Multi-Thread Scalability (Geomean Speedup vs. 1 Thread, 22 Masks)
 
 | Rule | 1 Thread | 2 Threads | 4 Threads | 8 Threads | 16 Threads |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -343,17 +349,6 @@ All results are measured on **22 curvilinear masks** (`L_max = 16 nm`, Linux ser
 | **Bend** | 1.00× | 1.19× | 1.28× | **1.52×** | 1.40× |
 
 ![RollMRC vs. KLayout Performance](assets/klayout_benchmark.png)
-
-## Benchmark Layouts
-
-Both `data/` (`.poly`) and `gds/` (`.gds`) contain the same 22 curvilinear layouts:
-
-| Source | Suite | Count | Grid | Description |
-| :--- | :--- | :---: | :---: | :--- |
-| **ICCAD 2013 / LithoBench** | `CurvILT_mask1..10` | 10 | `1.0 nm` | Post-ILT curvilinear masks from the ICCAD 2013 CAD Contest in LithoBench |
-| **PDB / Calibre pxOPC** | `arbiter` (`M1`–`M4`) | 4 | `0.1 nm` | Calibre pxOPC 45 nm Arbiter masks from PDB (`237/0`–`267/0`) |
-| **PDB / Calibre pxOPC** | `alu` (`M1`–`M4`) | 4 | `0.1 nm` | Calibre pxOPC 45 nm ALU masks from PDB (`237/0`–`267/0`) |
-| **PDB / Calibre pxOPC** | `gcd` (`M1`–`M4`) | 4 | `0.1 nm` | Calibre pxOPC 45 nm GCD masks from PDB (`237/0`–`267/0`) |
 
 ## Requirements
 

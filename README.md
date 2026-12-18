@@ -7,16 +7,6 @@
 ### Efficient Curvilinear Mask Rule Checking via Rolling-Ball Collision Detection
 
 <p>
-  <a href="https://icdm-eda.github.io/RollMRC/">
-    <img src="https://img.shields.io/badge/%F0%9F%8C%90%20Project%20Homepage-icdm--eda.github.io%2FRollMRC-0284C7?style=for-the-badge" alt="Official Website" />
-  </a>
-</p>
-
-<p>
-  <b>🌐 Live Interactive Website &amp; Rolling-Ball Demo: <a href="https://icdm-eda.github.io/RollMRC/">https://icdm-eda.github.io/RollMRC/</a></b>
-</p>
-
-<p>
   <img src="https://img.shields.io/badge/Platform-Linux%20x86__64%20%7C%20Windows%20x64%20%7C%20macOS%20Universal-0F172A?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/KLayout%20Plugin-0.28%E2%80%930.30%2B%20Ready-0284C7?style=flat-square" alt="KLayout Plugin" />
   <img src="https://img.shields.io/badge/vs.%20KLayout%20(Spacing)-341.1%C3%97%20Faster-F59E0B?style=flat-square" alt="341.1x Faster Spacing" />

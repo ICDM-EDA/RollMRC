@@ -97,20 +97,244 @@ set min_area 10000
 check all
 ```
 
-## Benchmark Performance (vs. KLayout)
+## Benchmark Performance
 
-Single-thread geometric-mean speedup over KLayout across all 22 curvilinear masks (`L_max = 16 nm`, AMD EPYC 9554 @ 3.75 GHz):
+All results are measured on 22 curvilinear masks (`L_max = 16 nm`, dual AMD EPYC 9554 @ 3.75 GHz, single-threaded unless noted).
 
-| Rule | Threshold | Geomean Speedup vs. KLayout | Peak Speedup | Hit Rate (`10 nm`) | Missed / False |
+### 1. Single-Thread Geometric-Mean Speedup & Accuracy (22 Masks)
+
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2" align="left">Rule</th>
+      <th rowspan="2" align="center">Threshold</th>
+      <th colspan="3" align="center">Geomean Speedup vs. Baselines</th>
+      <th colspan="3" align="center">Verification Accuracy (10 nm)</th>
+    </tr>
+    <tr>
+      <th align="right">KLayout</th>
+      <th align="right">Calibre</th>
+      <th align="right">EasyMRC-R</th>
+      <th align="right">Hit Rate</th>
+      <th align="right">Max Offset</th>
+      <th align="center">Miss / False</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Spacing</b></td>
+      <td align="center">50 nm</td>
+      <td align="right"><b>341.1&times;</b></td>
+      <td align="right"><b>5.4&times;</b></td>
+      <td align="right">93.7&times;</td>
+      <td align="right">100.00%</td>
+      <td align="right">2.236 nm</td>
+      <td align="center">0 / 0</td>
+    </tr>
+    <tr>
+      <td><b>Width</b></td>
+      <td align="center">50 nm</td>
+      <td align="right"><b>31.5&times;</b></td>
+      <td align="right"><b>3.2&times;</b></td>
+      <td align="right">4.4&times;</td>
+      <td align="right">100.00%</td>
+      <td align="right">9.914 nm</td>
+      <td align="center">0 / 0</td>
+    </tr>
+    <tr>
+      <td><b>Bend*</b></td>
+      <td align="center">5 / 20 nm</td>
+      <td align="right"><b>41.98&times;</b></td>
+      <td align="right">&mdash;</td>
+      <td align="right">&mdash;</td>
+      <td align="right">100.00%</td>
+      <td align="right">0.000 nm</td>
+      <td align="center">0 / 0</td>
+    </tr>
+    <tr>
+      <td><b>Min. Area</b></td>
+      <td align="center">0.01 &micro;m&sup2;</td>
+      <td align="right"><b>31.4&times;</b></td>
+      <td align="right">923.3&times;<sup>&dagger;</sup></td>
+      <td align="right">&mdash;</td>
+      <td align="right">100.00%</td>
+      <td align="right">Exact ID</td>
+      <td align="center">0 / 0</td>
+    </tr>
+  </tbody>
+</table>
+
+<sub>* Bend uses the identical three-point circumradius rule implemented via KLayout geometry APIs (5 nm on CurvILT Mask1–10; 20 nm on Arbiter/ALU/GCD). &dagger; Calibre minimum-area runtime is not directly comparable.</sub>
+
+### 2. Representative Layout Runtime Comparison (Single-Thread, ms)
+
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2" align="left">Design</th>
+      <th rowspan="2" align="right">Polygons</th>
+      <th rowspan="2" align="right">Edges</th>
+      <th colspan="4" align="center">Minimum Spacing (50 nm)</th>
+      <th colspan="4" align="center">Minimum Width (50 nm)</th>
+    </tr>
+    <tr>
+      <th align="right">KLayout</th>
+      <th align="right">Calibre</th>
+      <th align="right">RollMRC</th>
+      <th align="right">vs. KL</th>
+      <th align="right">KLayout</th>
+      <th align="right">Calibre</th>
+      <th align="right">RollMRC</th>
+      <th align="right">vs. KL</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>CurvILT Mask1</b></td>
+      <td align="right">33</td>
+      <td align="right">9,078</td>
+      <td align="right">525.1</td>
+      <td align="right">6.91</td>
+      <td align="right"><b>0.707</b></td>
+      <td align="right">742.7&times;</td>
+      <td align="right">940.8</td>
+      <td align="right">51.96</td>
+      <td align="right"><b>12.24</b></td>
+      <td align="right">76.9&times;</td>
+    </tr>
+    <tr>
+      <td><b>CurvILT Mask6</b></td>
+      <td align="right">24</td>
+      <td align="right">8,625</td>
+      <td align="right">655.2</td>
+      <td align="right">1.62</td>
+      <td align="right"><b>0.519</b></td>
+      <td align="right">1,262.4&times;</td>
+      <td align="right">730.3</td>
+      <td align="right">37.39</td>
+      <td align="right"><b>11.07</b></td>
+      <td align="right">66.0&times;</td>
+    </tr>
+    <tr>
+      <td><b>CurvILT Mask8</b></td>
+      <td align="right">28</td>
+      <td align="right">8,434</td>
+      <td align="right">770.1</td>
+      <td align="right">3.48</td>
+      <td align="right"><b>0.733</b></td>
+      <td align="right">1,050.6&times;</td>
+      <td align="right">1,642.4</td>
+      <td align="right">53.91</td>
+      <td align="right"><b>13.18</b></td>
+      <td align="right">124.6&times;</td>
+    </tr>
+    <tr>
+      <td><b>Arbiter M1</b></td>
+      <td align="right">277</td>
+      <td align="right">59,114</td>
+      <td align="right">1,710.7</td>
+      <td align="right">6.63</td>
+      <td align="right"><b>3.03</b></td>
+      <td align="right">564.6&times;</td>
+      <td align="right">896.2</td>
+      <td align="right">84.81</td>
+      <td align="right"><b>48.11</b></td>
+      <td align="right">18.6&times;</td>
+    </tr>
+    <tr>
+      <td><b>ALU M4</b></td>
+      <td align="right">384</td>
+      <td align="right">58,022</td>
+      <td align="right">531.3</td>
+      <td align="right">25.25</td>
+      <td align="right"><b>5.24</b></td>
+      <td align="right">101.4&times;</td>
+      <td align="right">1,048.3</td>
+      <td align="right">156.1</td>
+      <td align="right"><b>88.20</b></td>
+      <td align="right">11.9&times;</td>
+    </tr>
+    <tr>
+      <td><b>ALU M1</b></td>
+      <td align="right">6,573</td>
+      <td align="right">1,157,633</td>
+      <td align="right">28,550.3</td>
+      <td align="right">322.5</td>
+      <td align="right"><b>90.62</b></td>
+      <td align="right">315.1&times;</td>
+      <td align="right">15,690.2</td>
+      <td align="right">1,735.5</td>
+      <td align="right"><b>911.1</b></td>
+      <td align="right">17.2&times;</td>
+    </tr>
+    <tr>
+      <td><b>GCD M2</b></td>
+      <td align="right">9,966</td>
+      <td align="right">1,230,623</td>
+      <td align="right">14,189.8</td>
+      <td align="right">491.6</td>
+      <td align="right"><b>88.34</b></td>
+      <td align="right">160.6&times;</td>
+      <td align="right">18,352.8</td>
+      <td align="right">2,607.2</td>
+      <td align="right"><b>972.1</b></td>
+      <td align="right">18.9&times;</td>
+    </tr>
+    <tr>
+      <td><b>GCD M1</b></td>
+      <td align="right">9,122</td>
+      <td align="right">1,763,035</td>
+      <td align="right">44,305.4</td>
+      <td align="right">472.4</td>
+      <td align="right"><b>109.4</b></td>
+      <td align="right">405.0&times;</td>
+      <td align="right">23,782.9</td>
+      <td align="right">2,269.3</td>
+      <td align="right"><b>1,109.1</b></td>
+      <td align="right">21.4&times;</td>
+    </tr>
+  </tbody>
+</table>
+
+<details>
+<summary>Full 22-Layout Single-Thread Results (Spacing, Width, Bend, and Min. Area)</summary>
+
+<br/>
+
+| Design | Polygons | Edges | Spacing KL (ms) | Spacing RollMRC (ms) | Width KL (ms) | Width RollMRC (ms) | Bend KL* (ms) | Bend RollMRC (ms) | Area KL (ms) | Area RollMRC (ms) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Mask1 | 33 | 9,078 | 525.1 | **0.707** | 940.8 | **12.24** | 49.84 | **2.67** | 0.054 | **0.003** |
+| Mask2 | 22 | 8,119 | 441.0 | **0.861** | 721.5 | **10.55** | 52.51 | **2.46** | 0.086 | **<0.001** |
+| Mask3 | 32 | 9,950 | 828.6 | **1.92** | 769.0 | **13.24** | 65.30 | **3.08** | 0.097 | **0.003** |
+| Mask4 | 33 | 7,743 | 485.9 | **0.800** | 716.8 | **10.64** | 41.84 | **2.23** | 0.084 | **0.004** |
+| Mask5 | 24 | 8,055 | 505.0 | **0.987** | 508.6 | **10.70** | 43.97 | **2.10** | 0.052 | **0.002** |
+| Mask6 | 24 | 8,625 | 655.2 | **0.519** | 730.3 | **11.07** | 56.70 | **2.44** | 0.050 | **0.002** |
+| Mask7 | 28 | 7,240 | 644.3 | **1.47** | 802.6 | **9.91** | 46.64 | **2.21** | 0.188 | **0.003** |
+| Mask8 | 28 | 8,434 | 770.1 | **0.733** | 1,642.4 | **13.18** | 43.71 | **3.26** | 0.068 | **0.004** |
+| Mask9 | 27 | 9,060 | 494.6 | **0.672** | 631.7 | **11.66** | 52.88 | **2.63** | 0.083 | **0.003** |
+| Mask10 | 29 | 5,957 | 47.99 | **0.044** | 442.3 | **7.83** | 32.76 | **1.86** | 0.099 | **0.003** |
+| Arbiter M1 | 277 | 59,114 | 1,710.7 | **3.03** | 896.2 | **48.11** | 326.35 | **3.00** | 0.379 | **0.010** |
+| Arbiter M2 | 250 | 24,695 | 287.7 | **2.94** | 338.9 | **18.77** | 153.45 | **1.39** | 0.260 | **0.011** |
+| Arbiter M3 | 91 | 18,466 | 147.8 | **0.554** | 256.3 | **16.23** | 117.40 | **0.603** | 0.092 | **0.003** |
+| Arbiter M4 | 9 | 1,395 | 8.14 | **0.043** | 21.20 | **1.20** | 8.81 | **0.067** | 0.056 | **0.001** |
+| ALU M1 | 6,573 | 1,157,633 | 28,550.3 | **90.62** | 15,690.2 | **911.1** | 7,406.3 | **142.6** | 24.25 | **0.682** |
+| ALU M2 | 6,854 | 842,653 | 8,774.4 | **59.57** | 10,929.2 | **647.7** | 4,115.2 | **86.67** | 52.88 | **0.398** |
+| ALU M3 | 3,001 | 528,202 | 4,633.5 | **34.15** | 6,606.7 | **513.9** | 2,919.4 | **44.27** | 6.61 | **0.331** |
+| ALU M4 | 384 | 58,022 | 531.3 | **5.24** | 1,048.3 | **88.20** | 301.76 | **2.72** | 0.733 | **0.018** |
+| GCD M1 | 9,122 | 1,763,035 | 44,305.4 | **109.4** | 23,782.9 | **1,109.1** | 11,632.4 | **220.1** | 21.98 | **0.490** |
+| GCD M2 | 9,966 | 1,230,623 | 14,189.8 | **88.34** | 18,352.8 | **972.1** | 6,288.7 | **173.6** | 37.65 | **3.91** |
+| GCD M3 | 4,864 | 829,813 | 8,628.2 | **45.77** | 12,156.5 | **708.1** | 3,991.2 | **52.19** | 11.33 | **0.214** |
+| GCD M4 | 1,274 | 175,576 | 2,037.3 | **20.07** | 3,205.7 | **197.1** | 826.27 | **10.22** | 1.62 | **0.063** |
+
+</details>
+
+### 3. Multi-Thread Scalability (Geomean Speedup vs. 1 Thread, 22 Masks)
+
+| Rule | 1 Thread | 2 Threads | 4 Threads | 8 Threads | 16 Threads |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Minimum Spacing | `50 nm` | **341.1×** | 1,262.4× (`Mask6`) | 100.0% | 0 / 0 |
-| Minimum Width | `50 nm` | **31.5×** | 124.6× (`Mask8`) | 100.0% | 0 / 0 |
-| Discrete Bend Radius* | `5 / 20 nm` | **41.98×** | 194.8× (`Arbiter M3`) | 100.0% | 0 / 0 |
-| Minimum Area | `0.01 µm²` | **31.4×** | 132.9× (`ALU M2`) | 100.0% | 0 / 0 |
-
-\* *Compared against the identical three-point discrete circumradius rule implemented via the KLayout geometry API.*
-
-Multithreading achieves additional geometric-mean speedups of **2.98×** (spacing, 16T), **2.79×** (width, 16T), and **1.52×** (bend, 8T) with deterministic outputs identical to single-thread runs.
+| **Spacing** | 1.00× | 1.56× | 2.26× | 2.88× | **2.98×** |
+| **Width** | 1.00× | 1.65× | 2.24× | 2.77× | **2.79×** |
+| **Bend** | 1.00× | 1.19× | 1.28× | **1.52×** | 1.40× |
 
 ![RollMRC vs. KLayout Performance](assets/klayout_benchmark.png)
 
